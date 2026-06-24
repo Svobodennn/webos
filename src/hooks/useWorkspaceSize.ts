@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import type { RefObject } from 'react'
 import type { Size } from '../os/types'
 
@@ -14,12 +14,18 @@ import type { Size } from '../os/types'
 export function useWorkspaceSize(ref: RefObject<HTMLElement>): Size {
   const [size, setSize] = useState<Size>({ width: 0, height: 0 })
 
+  // Seed BEFORE paint so the first committed frame already has real dimensions.
+  // This lets Desktop's maximize re-fit (also a useLayoutEffect) correct a
+  // persisted-maximized window in the same pre-paint pass — no stale-size flash.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el) setSize({ width: el.clientWidth, height: el.clientHeight })
+  }, [ref])
+
+  // ResizeObserver tracks subsequent changes; post-paint is fine for it.
   useEffect(() => {
     const el = ref.current
     if (!el) return
-
-    // Seed immediately so the first paint already has real numbers.
-    setSize({ width: el.clientWidth, height: el.clientHeight })
 
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {

@@ -41,7 +41,13 @@
   --topbar-h: 30px;
   --dock-h: 60px;
   --titlebar-h: 34px;
+  /* Stacking plane (ascending). Window zIndex values are small integers and sit
+     below all of these. snap preview rides above windows but below chrome; the
+     context menu and spotlight ride above chrome so they overlay the dock/bar. */
+  --z-snap: 90000;
   --z-chrome: 100000;
+  --z-context: 100001;
+  --z-spotlight: 100100;
 
   /* --- Type & motion --- */
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;

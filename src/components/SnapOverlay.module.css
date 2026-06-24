@@ -1,0 +1,31 @@
+/* Snap-zone preview rectangle (snap-tile feature). A non-interactive glass tile
+   inside the workspace, above the windows (small integer z) but below the fixed
+   chrome. Only existing theme tokens. Reduced-motion is handled globally. */
+
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--z-snap);
+  pointer-events: none;
+  border: 1px solid var(--accent);
+  background: var(--accent-dim);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border-radius: var(--radius-win);
+  /* Smoothly slide/resize as the active zone changes. */
+  transition:
+    transform 120ms var(--ease),
+    width 120ms var(--ease),
+    height 120ms var(--ease);
+  animation: snap-fade 120ms var(--ease);
+}
+
+@keyframes snap-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

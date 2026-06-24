@@ -1,9 +1,11 @@
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { ReactNode, RefObject } from 'react'
 import { useOSStore } from '../os/store'
 import type { Size, WindowInstance } from '../os/types'
 import { useDrag } from '../hooks/useDrag'
+import { useWindowKeyboard } from '../hooks/useWindowKeyboard'
 import { ResizeHandles } from './ResizeHandles'
+import { WindowContextMenu } from './WindowContextMenu'
 import s from './Window.module.css'
 
 export interface WindowProps {
@@ -25,6 +27,12 @@ export interface WindowProps {
  * Focus is raised in the capture phase so a pointer-down ANYWHERE — including
  * the app body — lifts the window before the app handles the event. The store
  * no-ops when the window is already on top, so this stays cheap.
+ *
+ * Keyboard + context menu (keyboard-context feature): useWindowKeyboard adds
+ * arrow-move, Shift+arrow-resize and Cmd/Ctrl+W close on the window root's
+ * keydown; right-clicking the title bar opens a small actions menu. The
+ * pre-existing Escape-to-close stays exactly as it was (the hook never touches
+ * Escape, so the two do not conflict).
  */
 function WindowImpl({ win, workspaceRef, children }: WindowProps) {
   const focusedId = useOSStore((st) => st.focusedId)
@@ -32,11 +40,29 @@ function WindowImpl({ win, workspaceRef, children }: WindowProps) {
   const closeWindow = useOSStore((st) => st.closeWindow)
   const minimizeWindow = useOSStore((st) => st.minimizeWindow)
   const toggleMaximize = useOSStore((st) => st.toggleMaximize)
+  const contextMenuOpen = useOSStore((st) => st.contextMenuOpen)
+  const setContextMenuOpen = useOSStore((st) => st.setContextMenuOpen)
 
   const { onPointerDown } = useDrag(win, workspaceRef)
+  const kbd = useWindowKeyboard(win, workspaceRef)
 
   const rootRef = useRef<HTMLDivElement>(null)
   const focused = win.id === focusedId
+
+  // Title-bar context menu position (UI-only, local; dies on unmount).
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+
+  // Open/close the title-bar menu while keeping the global `contextMenuOpen`
+  // flag in sync. The flag exists so opening Spotlight can force any menu shut
+  // (mutual exclusivity), guaranteeing Escape only ever targets one overlay.
+  const openMenu = (at: { x: number; y: number }) => {
+    setMenu(at)
+    setContextMenuOpen(true)
+  }
+  const closeMenu = () => {
+    setMenu(null)
+    setContextMenuOpen(false)
+  }
 
   // Move DOM focus to this window when it becomes the focused one. Depending on
   // `focused` ALONE (not win.position/size) means this fires on focus changes —
@@ -53,6 +79,21 @@ function WindowImpl({ win, workspaceRef, children }: WindowProps) {
     el.focus()
   }, [focused])
 
+  // If the global flag is cleared while this window's menu is open (e.g.
+  // Spotlight opened and forced mutual exclusivity), drop the local menu too so
+  // the two never render at once.
+  useEffect(() => {
+    if (!contextMenuOpen && menu) setMenu(null)
+  }, [contextMenuOpen, menu])
+
+  // If this window unmounts (e.g. closed via keyboard) while its menu is open,
+  // release the global flag so it can't get stuck true after the window is gone.
+  useEffect(() => {
+    return () => {
+      if (menu) setContextMenuOpen(false)
+    }
+  }, [menu, setContextMenuOpen])
+
   // Minimized windows are represented by the dock, not rendered here.
   if (win.minimized) return null
 
@@ -68,9 +109,10 @@ function WindowImpl({ win, workspaceRef, children }: WindowProps) {
   // Controls must never start a drag, so each stops propagation on pointerdown.
   const stopDrag = (e: React.PointerEvent) => e.stopPropagation()
 
-  // Escape closes the focused window — a real keyboard affordance for the
-  // control that pointer users reach via the close button.
+  // Keyboard: run the hook's move/resize/close first, then keep the original
+  // Escape-closes-the-window affordance (the hook deliberately ignores Escape).
   const onKeyDown = (e: React.KeyboardEvent) => {
+    kbd.onKeyDown(e)
     if (e.key === 'Escape') {
       e.stopPropagation()
       closeWindow(win.id)
@@ -102,6 +144,11 @@ function WindowImpl({ win, workspaceRef, children }: WindowProps) {
         className={s.titlebar}
         onPointerDown={onPointerDown}
         onDoubleClick={() => toggleMaximize(win.id, measureWorkspace())}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          focusWindow(win.id)
+          openMenu({ x: e.clientX, y: e.clientY })
+        }}
       >
         <span className={s.icon} aria-hidden="true">
           {win.icon}
@@ -151,6 +198,27 @@ function WindowImpl({ win, workspaceRef, children }: WindowProps) {
       {/* Resize handles hide themselves when the window is maximized. */}
       {!win.maximized && (
         <ResizeHandles win={win} workspaceRef={workspaceRef} />
+      )}
+
+      {menu && (
+        <WindowContextMenu
+          x={menu.x}
+          y={menu.y}
+          maximized={win.maximized}
+          onClose={() => {
+            closeMenu()
+            closeWindow(win.id)
+          }}
+          onMinimize={() => {
+            minimizeWindow(win.id)
+            closeMenu()
+          }}
+          onToggleMaximize={() => {
+            toggleMaximize(win.id, measureWorkspace())
+            closeMenu()
+          }}
+          onDismiss={closeMenu}
+        />
       )}
     </div>
   )

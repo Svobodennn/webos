@@ -1,12 +1,15 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useOSStore } from '../os/store'
 import { dockReserve } from '../os/geometry'
 import type { WindowInstance } from '../os/types'
 import { APP_BY_ID } from '../os/apps'
 import { useWorkspaceSize } from '../hooks/useWorkspaceSize'
+import { useGlobalHotkey } from '../hooks/useGlobalHotkey'
 import { TopBar } from './TopBar'
 import { Dock } from './Dock'
 import { Window } from './Window'
+import { SnapOverlay } from './SnapOverlay'
+import { Spotlight } from './Spotlight'
 import s from './Desktop.module.css'
 
 /**
@@ -15,14 +18,33 @@ import s from './Desktop.module.css'
  * Layout is a CSS grid: row 1 is the fixed-height top bar, row 2 the
  * workspace. The wallpaper is applied to THIS root via a data attribute, so the
  * single React subtree that owns it re-renders live when setWallpaper runs.
+ *
+ * Spotlight (spotlight feature) is owned HERE — at the Desktop root, a sibling
+ * of TopBar/Workspace — not inside Workspace. Workspace is position:relative +
+ * overflow:hidden, which clips and creates a stacking context; a modal palette
+ * must sit above all chrome, so it lives at the root. Cmd/Ctrl+K toggles it.
  */
 export function Desktop() {
   const wallpaper = useOSStore((st) => st.wallpaper)
+  const setContextMenuOpen = useOSStore((st) => st.setContextMenuOpen)
+  const [spotlightOpen, setSpotlightOpen] = useState(false)
+
+  useGlobalHotkey({ key: 'k', meta: true, ctrl: true }, (e) => {
+    // The browser would steal Cmd/Ctrl+K for the address bar otherwise.
+    e.preventDefault()
+    // Close any open window context menu first so the two overlays are never
+    // open at once — that ambiguity is what made a single Escape close the wrong
+    // surface (Spotlight is visually on top but the menu's capture-phase Escape
+    // listener fired first). Mutual exclusivity removes the conflict at its root.
+    setContextMenuOpen(false)
+    setSpotlightOpen((o) => !o)
+  })
 
   return (
     <div className={s.desktop} data-wallpaper={wallpaper}>
-      <TopBar />
+      <TopBar onOpenSpotlight={() => setSpotlightOpen(true)} />
       <Workspace />
+      {spotlightOpen && <Spotlight onClose={() => setSpotlightOpen(false)} />}
     </div>
   )
 }
@@ -31,6 +53,10 @@ export function Desktop() {
  * Workspace — the positioning context for absolutely-placed windows. It owns
  * workspaceRef (used by every drag/resize clamp and maximize measurement) and
  * renders the Dock as a fixed overlay so windows can pass behind it.
+ *
+ * SnapOverlay (snap-tile feature) is rendered here as a SIBLING of the windows
+ * (not inside any Window) so the memo'd Window tree never re-renders when the
+ * snap preview changes.
  */
 function Workspace() {
   const workspaceRef = useRef<HTMLDivElement>(null)
@@ -43,7 +69,13 @@ function Workspace() {
   // per-window resizeWindow so only those windows re-render (prop pattern).
   // The maximized height reserves the dock band, matching toggleMaximize so the
   // two height sources never disagree (no 1-frame jitter).
-  useEffect(() => {
+  //
+  // useLayoutEffect (not useEffect): useWorkspaceSize seeds `size` synchronously
+  // before paint, so on a session restored to a SMALLER viewport this re-fit of
+  // a persisted-maximized window commits in the same pre-paint pass — the stale
+  // (larger) absolute size never reaches the screen (it would otherwise flash
+  // for one frame, clipped by the workspace's overflow:hidden).
+  useLayoutEffect(() => {
     if (size.width === 0 || size.height === 0) return
     for (const w of windows) {
       if (!w.maximized) continue
@@ -65,6 +97,8 @@ function Workspace() {
             {renderApp(w)}
           </Window>
         ))}
+
+      <SnapOverlay />
 
       <Dock />
     </div>

@@ -9,13 +9,19 @@ const WALLPAPERS: { id: string; label: string }[] = [
   { id: 'dawn', label: 'Dawn' },
 ]
 
+export interface TopBarProps {
+  /** Open the Spotlight palette (spotlight feature). Optional launcher button. */
+  onOpenSpotlight?: () => void
+}
+
 /**
  * TopBar — the fixed reference plane (grid row 1). Glass chrome, always above
  * every window. Left: wordmark + focused window title (macOS menubar feel).
- * Right: a compact wallpaper quick-switch and the live clock. The primary
- * wallpaper control lives in Settings; this stays uncluttered.
+ * Right: an optional Spotlight launcher, a compact wallpaper quick-switch and
+ * the live clock. The primary wallpaper control lives in Settings; this stays
+ * uncluttered.
  */
-export function TopBar() {
+export function TopBar({ onOpenSpotlight }: TopBarProps) {
   const wallpaper = useOSStore((st) => st.wallpaper)
   const setWallpaper = useOSStore((st) => st.setWallpaper)
   const focusedTitle = useOSStore((st) => {
@@ -35,6 +41,17 @@ export function TopBar() {
       </div>
 
       <div className={s.right}>
+        {onOpenSpotlight && (
+          <button
+            type="button"
+            className={s.launchBtn}
+            aria-label="Open Spotlight"
+            title="Spotlight (Cmd/Ctrl+K)"
+            onClick={onOpenSpotlight}
+          >
+            <span aria-hidden="true">⌕</span>
+          </button>
+        )}
         <WallpaperDots current={wallpaper} onPick={setWallpaper} />
         <Clock />
       </div>

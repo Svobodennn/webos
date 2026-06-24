@@ -30,22 +30,32 @@ src/
   App.tsx               # root: renders the Desktop
   os/
     types.ts            # shared types: AppDefinition, WindowInstance, Vec2, Size...
-    store.ts            # zustand store: windows, focus stack (topZ), open/close/move/resize/min/max
+    store.ts            # zustand store (persist-wrapped): windows, focus stack (topZ), snapPreview...
     apps.tsx            # the app registry — APPS: AppDefinition[]
+    geometry.ts         # workspace geometry: dock reserve + position/size clamps
+    snap.ts             # pure snap-zone math (edge/corner/maximize → target rect)
+    persistConfig.ts    # persist allowlist (partialize) + defensive merge/hydration
+    persistStorage.ts   # debounced localStorage adapter (flush on pagehide)
   hooks/
-    useDrag.ts          # pointer-based drag (reports deltas, cleans up listeners)
-    useResize.ts        # pointer-based resize (respects minSize)
+    useDrag.ts          # pointer-based drag + live snap-zone detection
+    useResize.ts        # pointer-based 8-way resize (respects minSize)
+    useWorkspaceSize.ts # ResizeObserver workspace measurement
+    useGlobalHotkey.ts  # document-level hotkey (Cmd/Ctrl+K, ...)
+    useWindowKeyboard.ts# arrow-move / shift-resize / Cmd-W for the focused window
   components/
     Desktop.tsx         # the "screen": top bar + workspace + dock; maps store windows -> <Window>
-    Window.tsx          # window chrome: titlebar, controls, body; wires drag/resize/focus
+    Window.tsx          # window chrome: titlebar, controls, body; wires drag/resize/focus/keyboard
+    SnapOverlay.tsx     # translucent preview of the active snap zone
     Dock.tsx            # app launcher + running indicators
-    TopBar.tsx          # brand + live clock + menu
+    TopBar.tsx          # brand + live clock + spotlight launcher
+    Spotlight.tsx       # Cmd/Ctrl+K command palette
+    WindowContextMenu.tsx # right-click window menu (close/minimize/maximize)
   apps/
     AboutApp.tsx        # explains the project
-    NotesApp.tsx        # scratch textarea (local state)
+    NotesApp.tsx        # scratch textarea (persisted per window)
     SettingsApp.tsx     # wallpaper switcher (store.setWallpaper)
   styles/
-    global.css          # reset + theme tokens (CSS vars) + wallpapers
+    global.css          # reset + theme tokens (CSS vars) + z-layering
 ```
 
 ### How it works
@@ -74,11 +84,30 @@ export const APPS = [
 
 That's it — the dock and window manager pick it up automatically.
 
+## Features
+
+- **Drag & resize** — hand-rolled pointer events, RAF-coalesced, 8-way resize with `minSize` anchoring.
+- **Snap & tile** — drag a window to an edge or corner for half / quarter tiles; drag to the top to maximize. A translucent overlay previews the exact target rect before you drop.
+- **Session persistence** — open windows (position/size/min/max), focus order, and wallpaper are saved to `localStorage` (debounced, flushed on `pagehide`) and restored on reload. Hydration is defensive: malformed or partial entries are dropped rather than crashing the desktop.
+- **Spotlight launcher** — `Cmd/Ctrl + K` opens a command palette to search and open apps. Also reachable from the top bar.
+- **Keyboard & context menu** — arrow-key move / `Shift`+arrow resize for the focused window, `Cmd/Ctrl + W` to close, `Esc` to dismiss; right-click a title bar for close / minimize / maximize. Arrow keys are never stolen while typing in an input.
+- **Accessible** — windows are `role="dialog"` with labelled titles and programmatic focus; `prefers-reduced-motion` is honored.
+
+### Keyboard shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| `Cmd/Ctrl + K` | Open Spotlight launcher |
+| `Cmd/Ctrl + W` | Close focused window |
+| `Arrow keys` | Move focused window |
+| `Shift + Arrow keys` | Resize focused window |
+| `Esc` | Close window / dismiss Spotlight or context menu |
+| Double-click title bar | Maximize / restore |
+
 ## Ideas to extend
 
-- Window **snapping** / tiling (drag to edge → half-screen)
-- **Persistence** — serialize the store to `localStorage` and restore the session
-- Right-click **context menus**, keyboard shortcuts (Cmd+W to close)
-- **Keyboard window move/resize** — arrow keys to move and resize the focused window (future work; Escape-to-close already lands)
-- A **start menu** / spotlight search
-- Multi-monitor / virtual desktops
+- Multi-monitor / virtual desktops (workspaces)
+- Window groups / tabs, and richer tiling (thirds, custom grids)
+- A proper file/app system with more sample apps
+- Per-app state persistence beyond Notes
+- Theme editor (live-edit the CSS variable tokens)
