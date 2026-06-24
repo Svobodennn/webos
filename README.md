@@ -36,6 +36,7 @@ src/
     snap.ts             # pure snap-zone math (edge/corner/maximize → target rect)
     persistConfig.ts    # persist allowlist (partialize) + defensive merge/hydration
     persistStorage.ts   # debounced localStorage adapter (flush on pagehide)
+    theme.ts            # Theme Studio token persistence + boot-time apply
   hooks/
     useDrag.ts          # pointer-based drag + live snap-zone detection
     useResize.ts        # pointer-based 8-way resize (respects minSize)
@@ -54,6 +55,10 @@ src/
     AboutApp.tsx        # explains the project
     NotesApp.tsx        # scratch textarea (persisted per window)
     SettingsApp.tsx     # wallpaper switcher (store.setWallpaper)
+    TerminalApp.tsx     # fake shell — help/ls/open/theme/echo/date/clear
+    CalculatorApp.tsx   # 4-function calculator (keyboard-driven)
+    FilesApp.tsx        # mock Finder over a static virtual tree
+    ThemeStudioApp.tsx  # live-edit the CSS variable theme tokens
   styles/
     global.css          # reset + theme tokens (CSS vars) + z-layering
 ```
@@ -92,6 +97,16 @@ That's it — the dock and window manager pick it up automatically.
 - **Spotlight launcher** — `Cmd/Ctrl + K` opens a command palette to search and open apps. Also reachable from the top bar.
 - **Keyboard & context menu** — arrow-key move / `Shift`+arrow resize for the focused window, `Cmd/Ctrl + W` to close, `Esc` to dismiss; right-click a title bar for close / minimize / maximize. Arrow keys are never stolen while typing in an input.
 - **Accessible** — windows are `role="dialog"` with labelled titles and programmatic focus; `prefers-reduced-motion` is honored.
+
+### Built-in apps
+
+Seven apps ship in the registry — proof that apps are just data:
+
+- **About / Notes / Settings** — the originals (Notes persists per window; Settings switches wallpaper).
+- **Terminal** — a playful shell: `help`, `ls`, `open <app>`, `theme <id>`, `echo`, `date`, `clear`. `open settings` really launches a window.
+- **Calculator** — keyboard-driven 4-function calc.
+- **Files** — a mock Finder over a static virtual tree (read-only).
+- **Theme Studio** — live-edit the CSS variable tokens (accent, surfaces, radii); changes apply desktop-wide and persist across reloads.
 
 ### Keyboard shortcuts
 

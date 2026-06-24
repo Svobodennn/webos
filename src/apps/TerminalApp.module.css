@@ -1,0 +1,83 @@
+/* Terminal — a monospace shell. The output history scrolls; a single prompt
+   row is pinned to the bottom. All colors/radii/fonts come from theme tokens. */
+
+.term {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+  box-sizing: border-box;
+  background: var(--bg-0);
+  font-family: var(--font-mono);
+}
+
+.output {
+  overflow-y: auto;
+  padding: 12px 12px 4px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  /* Long output and echoed input wrap rather than clipping. */
+  white-space: pre-wrap;
+  word-break: break-word;
+  cursor: text;
+}
+
+/* Every history line occupies at least one row, so a blank/empty output line
+   (e.g. `echo` with no argument) stays visible instead of collapsing to zero
+   height. 1.5em matches the .output line-height so a blank line is one row. */
+.lineOutput,
+.lineInput,
+.lineError {
+  min-height: 1.5em;
+}
+
+.lineOutput {
+  color: var(--text-dim);
+}
+.lineInput {
+  color: var(--text);
+}
+.lineError {
+  color: var(--danger);
+}
+
+/* Leading "$ " on echoed input lines. */
+.promptInline {
+  color: var(--accent);
+}
+
+.inputRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.prompt {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1;
+  user-select: none;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.input::placeholder {
+  color: var(--text-dim);
+}
+.input:focus-visible {
+  /* The whole row reads as the focus surface; the bare input has no box. */
+  outline: none;
+}

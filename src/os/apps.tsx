@@ -2,6 +2,10 @@ import type { AppDefinition, AppId } from './types'
 import { AboutApp } from '../apps/AboutApp'
 import { NotesApp } from '../apps/NotesApp'
 import { SettingsApp } from '../apps/SettingsApp'
+import { TerminalApp } from '../apps/TerminalApp'
+import { CalculatorApp } from '../apps/CalculatorApp'
+import { FilesApp } from '../apps/FilesApp'
+import { ThemeStudioApp } from '../apps/ThemeStudioApp'
 
 /**
  * The application registry. This plain exported array is the single source the
@@ -40,7 +44,55 @@ const settingsApp: AppDefinition = {
   singleInstance: true,
 }
 
-export const APPS: AppDefinition[] = [aboutApp, notesApp, settingsApp]
+const terminalApp: AppDefinition = {
+  id: 'terminal',
+  title: 'Terminal',
+  icon: '⌗',
+  component: TerminalApp,
+  defaultSize: { width: 560, height: 380 },
+  minSize: { width: 340, height: 220 },
+  singleInstance: false,
+}
+
+const calculatorApp: AppDefinition = {
+  id: 'calculator',
+  title: 'Calculator',
+  icon: '☷',
+  component: CalculatorApp,
+  defaultSize: { width: 260, height: 360 },
+  minSize: { width: 220, height: 300 },
+  singleInstance: false,
+}
+
+const filesApp: AppDefinition = {
+  id: 'files',
+  title: 'Files',
+  icon: '❒',
+  component: FilesApp,
+  defaultSize: { width: 480, height: 360 },
+  minSize: { width: 320, height: 240 },
+  singleInstance: false,
+}
+
+const themeStudioApp: AppDefinition = {
+  id: 'theme-studio',
+  title: 'Theme Studio',
+  icon: '◑',
+  component: ThemeStudioApp,
+  defaultSize: { width: 420, height: 420 },
+  minSize: { width: 320, height: 340 },
+  singleInstance: true,
+}
+
+export const APPS: AppDefinition[] = [
+  aboutApp,
+  notesApp,
+  settingsApp,
+  terminalApp,
+  calculatorApp,
+  filesApp,
+  themeStudioApp,
+]
 
 /** Fast lookup used by Workspace.renderApp to mount a window's app component. */
 export const APP_BY_ID = new Map<AppId, AppDefinition>(APPS.map((a) => [a.id, a]))

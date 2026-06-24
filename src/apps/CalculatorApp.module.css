@@ -1,0 +1,130 @@
+/* Calculator — its own co-located module. Tokens only; no hardcoded values. */
+
+.calc {
+  height: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 8px;
+  padding: 10px;
+  background: var(--bg-1);
+  outline: none;
+}
+
+/* Right-aligned monospace readout. Long values scroll horizontally rather than
+   reflow the layout. */
+.display {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-height: 56px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 6px;
+  min-height: 0;
+}
+
+/* Base key treatment shared by digits / functions / operators. */
+.digit,
+.fn,
+.op,
+.zero,
+.equals {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    border-color 120ms var(--ease),
+    background-color 120ms var(--ease),
+    transform 120ms var(--ease);
+}
+
+.digit:hover,
+.fn:hover,
+.op:hover,
+.zero:hover,
+.equals:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-strong);
+}
+
+.digit:active,
+.fn:hover,
+.op:active,
+.zero:active,
+.equals:active {
+  transform: translateY(0);
+}
+
+.digit:focus-visible,
+.fn:focus-visible,
+.op:focus-visible,
+.zero:focus-visible,
+.equals:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Function keys (AC/C, +/-, %) read as secondary. */
+.fn {
+  color: var(--text-dim);
+}
+
+/* Operator keys carry the accent. */
+.op {
+  background: var(--accent-dim);
+  border-color: var(--accent-dim);
+  color: var(--text);
+}
+.op:hover {
+  border-color: var(--accent);
+}
+/* The active operator (awaiting the second operand) is highlighted. */
+.op[data-active='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg-0);
+}
+
+/* Equals is the strongest accent action. */
+.equals {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg-0);
+}
+.equals:hover {
+  border-color: var(--accent);
+}
+
+/* Zero spans two columns. */
+.zero {
+  grid-column: span 2;
+}
