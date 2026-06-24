@@ -1,10 +1,11 @@
-/* Fixed glass bar across the top. Sits above every window via --z-chrome. */
+/* Glass bar across the top. It is the IN-FLOW grid row 1 of Desktop
+   (grid-template-rows: var(--topbar-h) 1fr). It must NOT be position:fixed —
+   that removes it from the grid flow, collapsing the workspace into row 1 and
+   clipping every window. position:relative keeps it in the grid while z-index
+   still raises it above all windows. */
 
 .topbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
   z-index: var(--z-chrome);
   display: flex;
   align-items: center;
