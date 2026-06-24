@@ -1,0 +1,95 @@
+/* Floating glass pill, centered along the bottom edge, above every window. */
+
+.dock {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: var(--z-chrome);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-dock);
+  background: var(--surface-glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-rest);
+  max-width: calc(100vw - 24px);
+}
+
+.appBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition:
+    transform 120ms var(--ease),
+    background 120ms var(--ease),
+    border-color 120ms var(--ease);
+}
+.appBtn:hover {
+  background: var(--surface-2);
+  border-color: var(--border);
+  transform: scale(1.16);
+}
+.appBtn:active {
+  animation: dock-bounce 220ms var(--ease);
+}
+.appBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes dock-bounce {
+  0% {
+    transform: translateY(0) scale(1.16);
+  }
+  45% {
+    transform: translateY(-8px) scale(1.16);
+  }
+  100% {
+    transform: translateY(0) scale(1.16);
+  }
+}
+
+.glyph {
+  font-size: 22px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* Open-state indicator dot beneath each icon. */
+.dot {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background 120ms var(--ease), opacity 120ms var(--ease);
+}
+.dot[data-state='none'] {
+  opacity: 0;
+}
+.dot[data-state='focused'] {
+  background: var(--accent);
+}
+.dot[data-state='open'] {
+  background: var(--accent-dim);
+}
+.dot[data-state='minimized'] {
+  background: var(--text-dim);
+  opacity: 0.6;
+}

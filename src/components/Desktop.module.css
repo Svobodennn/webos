@@ -1,0 +1,64 @@
+/* The shell: top bar (row 1) + workspace (row 2). Wallpaper lives on the root
+   so a setWallpaper re-render swaps the background instantly. */
+
+.desktop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: var(--topbar-h) 1fr;
+  height: 100vh;
+  height: 100dvh; /* respect mobile browser chrome where supported */
+  overflow: hidden;
+  background-color: var(--bg-0);
+  color: var(--text);
+}
+
+/* ---- Wallpaper backgrounds (ids must match store + Settings + brief) ---- */
+.desktop[data-wallpaper='aurora'] {
+  background-image:
+    radial-gradient(1200px 800px at 18% 12%, rgba(245, 97, 78, 0.1), transparent 60%),
+    radial-gradient(1000px 900px at 82% 88%, rgba(107, 123, 214, 0.16), transparent 60%),
+    linear-gradient(160deg, #14161c 0%, #181b22 55%, #14161c 100%);
+  background-size: 140% 140%, 140% 140%, 100% 100%;
+  background-position: 0% 0%, 100% 100%, 0 0;
+  /* Very slow, low-energy drift. Disabled under reduced-motion (global.css). */
+  animation: aurora-drift 40s ease-in-out infinite alternate;
+}
+
+@keyframes aurora-drift {
+  from {
+    background-position: 0% 0%, 100% 100%, 0 0;
+  }
+  to {
+    background-position: 18% 12%, 82% 78%, 0 0;
+  }
+}
+
+.desktop[data-wallpaper='graphite'] {
+  background-image: linear-gradient(180deg, #15171d 0%, #101218 100%);
+}
+
+.desktop[data-wallpaper='dawn'] {
+  background-image:
+    radial-gradient(1100px 700px at 70% 20%, rgba(245, 97, 78, 0.14), transparent 62%),
+    linear-gradient(165deg, #1a1620 0%, #161821 60%, #121319 100%);
+}
+
+/* The window canvas. position:relative anchors absolute windows; overflow
+   hidden keeps off-screen windows clipped. */
+.workspace {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Graceful fallback when a window references an unregistered app. */
+.unknown {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 16px;
+  color: var(--text-dim);
+  font-size: 13px;
+  text-align: center;
+}

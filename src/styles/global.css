@@ -1,0 +1,104 @@
+/* ============================================================================
+   webOS global stylesheet
+   - minimal reset
+   - theme tokens ("graphite glass")
+   - reduced-motion guard
+   Per-wallpaper backgrounds live on the Desktop root (Desktop.module.css), not
+   here, so the React subtree owning the wallpaper re-renders on setWallpaper.
+   ========================================================================== */
+
+:root {
+  /* --- Surfaces & ground --- */
+  --bg-0: #14161c;
+  --bg-1: #1d2129;
+  --surface-glass: rgba(28, 32, 40, 0.72);
+  --surface-2: #262b35;
+  --blur: blur(16px) saturate(140%);
+
+  /* --- Borders --- */
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+
+  /* --- Text --- */
+  --text: #e6e8ee;
+  --text-dim: #9aa0ad;
+
+  /* --- Accent (sparingly) + danger (close hover only) --- */
+  --accent: #f5614e;
+  --accent-dim: rgba(245, 97, 78, 0.35);
+  --danger: #d65b6b;
+
+  /* --- Radii --- */
+  --radius-win: 12px;
+  --radius-dock: 18px;
+  --radius-sm: 7px;
+
+  /* --- Elevation --- */
+  --shadow-rest: 0 6px 20px -6px rgba(0, 0, 0, 0.5);
+  --shadow-focus: 0 18px 48px -12px rgba(0, 0, 0, 0.6);
+
+  /* --- Layout metrics (single sources of truth) --- */
+  --topbar-h: 30px;
+  --dock-h: 60px;
+  --titlebar-h: 34px;
+  --z-chrome: 100000;
+
+  /* --- Type & motion --- */
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  color-scheme: dark;
+}
+
+/* ---- minimal reset (the publish wrapper adds its own; this is for the app) ---- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--bg-0);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden; /* the desktop owns all scrolling internally */
+}
+
+#root {
+  height: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* A consistent keyboard focus ring everywhere; never suppressed by decoration. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---- Reduced motion: a fully static, functional desktop ---- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

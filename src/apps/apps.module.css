@@ -1,0 +1,167 @@
+/* Shared styles for the three built-in apps. Each app body is opaque (the
+   window provides --bg-1); these styles add the per-app layout. */
+
+/* ---------------- About ---------------- */
+.about {
+  padding: 18px 18px 16px;
+  height: 100%;
+  box-sizing: border-box;
+}
+.aboutTitle {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.aboutBody {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+.aboutMeta {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.metaRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 12.5px;
+}
+.metaRow dt {
+  color: var(--text-dim);
+}
+.metaRow dd {
+  margin: 0;
+}
+
+/* Numeric readouts never reflow. */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+/* ---------------- Notes ---------------- */
+.notes {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: 100%;
+}
+.notesArea {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: 0;
+  outline: none;
+  padding: 12px;
+  box-sizing: border-box;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.notesArea:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.notesFoot {
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+/* ---------------- Settings ---------------- */
+.settings {
+  padding: 16px;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: auto;
+}
+.sectionTitle {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 120ms var(--ease),
+    transform 120ms var(--ease);
+}
+.card:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-strong);
+}
+.card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.card[data-selected='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.swatch {
+  width: 100%;
+  height: 44px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+}
+.swatch[data-wallpaper='aurora'] {
+  background:
+    radial-gradient(40px 30px at 25% 25%, rgba(245, 97, 78, 0.55), transparent 70%),
+    radial-gradient(40px 36px at 78% 80%, rgba(107, 123, 214, 0.7), transparent 70%),
+    linear-gradient(160deg, #14161c, #181b22);
+}
+.swatch[data-wallpaper='graphite'] {
+  background: linear-gradient(180deg, #15171d, #101218);
+}
+.swatch[data-wallpaper='dawn'] {
+  background:
+    radial-gradient(44px 30px at 70% 28%, rgba(245, 97, 78, 0.6), transparent 66%),
+    linear-gradient(165deg, #1a1620, #121319);
+}
+.cardLabel {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.cardHint {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.statRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 12.5px;
+}

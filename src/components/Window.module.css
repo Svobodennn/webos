@@ -1,0 +1,235 @@
+/* Window chrome. Body is OPAQUE for readability; only the title bar is glass. */
+
+.window {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-rows: var(--titlebar-h) 1fr;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-win);
+  background: var(--bg-1);
+  box-shadow: var(--shadow-rest);
+  /* Open / focus / maximize transitions. DISABLED while dragging/resizing
+     (rules below) so the window never lags behind the cursor. */
+  transition:
+    box-shadow 120ms var(--ease),
+    border-color 120ms var(--ease),
+    transform 200ms var(--ease),
+    width 200ms var(--ease),
+    height 200ms var(--ease);
+  animation: window-open 160ms var(--ease);
+  will-change: transform;
+}
+
+@keyframes window-open {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Focused window physically rises: deeper shadow + a coral top-edge hairline. */
+.window[data-focused='true'] {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-focus), inset 0 1px 0 var(--accent);
+}
+
+/* While a gesture is active, kill ALL transitions so movement is 1:1. */
+.window[data-dragging],
+.window[data-resizing] {
+  transition: none;
+}
+
+/* ---------- Title bar (glass chrome) ---------- */
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--titlebar-h);
+  padding: 0 8px 0 12px;
+  background: var(--surface-glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border-bottom: 1px solid var(--border);
+  cursor: default;
+  user-select: none;
+  touch-action: none; /* let Pointer Events own dragging on touch */
+}
+
+.icon {
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0.9;
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-dim);
+}
+.title[data-focused='true'] {
+  color: var(--text);
+}
+
+.spacer {
+  flex: 0 0 4px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 120ms var(--ease),
+    color 120ms var(--ease),
+    border-color 120ms var(--ease);
+}
+.control:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.control:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Close is the only place --danger appears. */
+.close:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+/* ---------- Body (opaque readability surface) ---------- */
+.body {
+  position: relative;
+  overflow: auto;
+  background: var(--bg-1);
+  color: var(--text);
+  min-height: 0; /* allow the body to shrink inside the grid row */
+}
+
+/* ---------- Resize handles ---------- */
+/* Edges are 6px strips; corners are 12x12 squares painted afterwards so they
+   sit above the edges and win the hit-test. All transparent. */
+.hN,
+.hS,
+.hE,
+.hW,
+.hNE,
+.hNW,
+.hSE,
+.hSW {
+  position: absolute;
+  touch-action: none;
+}
+
+.hN {
+  top: -2px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: ns-resize;
+}
+.hS {
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: ns-resize;
+}
+.hE {
+  top: 0;
+  bottom: 0;
+  right: -2px;
+  width: 6px;
+  cursor: ew-resize;
+}
+.hW {
+  top: 0;
+  bottom: 0;
+  left: -2px;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.hNE {
+  top: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+.hNW {
+  top: -3px;
+  left: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+}
+.hSE {
+  bottom: -3px;
+  right: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: nwse-resize;
+}
+.hSW {
+  bottom: -3px;
+  left: -3px;
+  width: 12px;
+  height: 12px;
+  cursor: nesw-resize;
+}
+
+/* Touch (coarse pointer): no hover cursors and fingers are imprecise, so widen
+   the otherwise-invisible hit-areas. The handles stay transparent, so this only
+   grows the grab zone — the window's visual look is unchanged. */
+@media (pointer: coarse) {
+  .hN {
+    height: 16px;
+  }
+  .hS {
+    height: 16px;
+  }
+  .hE {
+    width: 16px;
+  }
+  .hW {
+    width: 16px;
+  }
+  .hNE,
+  .hNW,
+  .hSE,
+  .hSW {
+    width: 24px;
+    height: 24px;
+  }
+}

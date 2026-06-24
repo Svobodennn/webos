@@ -1,0 +1,82 @@
+import { useEffect, useRef } from 'react'
+import { useOSStore } from '../os/store'
+import { dockReserve } from '../os/geometry'
+import type { WindowInstance } from '../os/types'
+import { APP_BY_ID } from '../os/apps'
+import { useWorkspaceSize } from '../hooks/useWorkspaceSize'
+import { TopBar } from './TopBar'
+import { Dock } from './Dock'
+import { Window } from './Window'
+import s from './Desktop.module.css'
+
+/**
+ * Desktop — the full-viewport shell.
+ *
+ * Layout is a CSS grid: row 1 is the fixed-height top bar, row 2 the
+ * workspace. The wallpaper is applied to THIS root via a data attribute, so the
+ * single React subtree that owns it re-renders live when setWallpaper runs.
+ */
+export function Desktop() {
+  const wallpaper = useOSStore((st) => st.wallpaper)
+
+  return (
+    <div className={s.desktop} data-wallpaper={wallpaper}>
+      <TopBar />
+      <Workspace />
+    </div>
+  )
+}
+
+/**
+ * Workspace — the positioning context for absolutely-placed windows. It owns
+ * workspaceRef (used by every drag/resize clamp and maximize measurement) and
+ * renders the Dock as a fixed overlay so windows can pass behind it.
+ */
+function Workspace() {
+  const workspaceRef = useRef<HTMLDivElement>(null)
+  const size = useWorkspaceSize(workspaceRef)
+
+  const windows = useOSStore((st) => st.windows)
+  const resizeWindow = useOSStore((st) => st.resizeWindow)
+
+  // Keep maximized windows glued to the workspace as it resizes. This runs the
+  // per-window resizeWindow so only those windows re-render (prop pattern).
+  // The maximized height reserves the dock band, matching toggleMaximize so the
+  // two height sources never disagree (no 1-frame jitter).
+  useEffect(() => {
+    if (size.width === 0 || size.height === 0) return
+    for (const w of windows) {
+      if (!w.maximized) continue
+      const maxHeight = Math.max(w.minSize.height, size.height - dockReserve())
+      if (w.size.width === size.width && w.size.height === maxHeight) continue
+      resizeWindow(w.id, { width: size.width, height: maxHeight }, { x: 0, y: 0 })
+    }
+    // We intentionally depend on size only; window churn is handled by the
+    // guard above (already-correct windows are skipped, so this is cheap).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size.width, size.height])
+
+  return (
+    <div className={s.workspace} ref={workspaceRef}>
+      {windows
+        .filter((w) => !w.minimized)
+        .map((w) => (
+          <Window key={w.id} win={w} workspaceRef={workspaceRef}>
+            {renderApp(w)}
+          </Window>
+        ))}
+
+      <Dock />
+    </div>
+  )
+}
+
+/** Mount the app component for a window, degrading gracefully if unknown. */
+function renderApp(win: WindowInstance) {
+  const def = APP_BY_ID.get(win.appId)
+  if (!def) {
+    return <div className={s.unknown}>Unknown app: {win.appId}</div>
+  }
+  const Component = def.component
+  return <Component windowId={win.id} />
+}
