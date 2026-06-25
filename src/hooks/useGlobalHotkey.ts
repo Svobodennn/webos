@@ -11,6 +11,12 @@ import { useEffect, useRef } from 'react'
  * `meta` and `ctrl` are treated as "either" when both are requested — i.e.
  * { meta:true, ctrl:true } matches Cmd (mac) OR Ctrl (win/linux). When only one
  * is set, exactly that modifier is required.
+ *
+ * Digit matching: when `key` is a single digit ('0'..'9') we ALSO accept the
+ * physical-key match via `e.code` ('Digit1' etc.). This is what makes
+ * Cmd/Ctrl+Shift+1 work — with Shift held, `e.key` for the top-row digit is the
+ * shifted symbol ('!'), so a pure `e.key` compare would miss it, whereas
+ * `e.code` is layout-stable. Letter/arrow hotkeys are unaffected.
  */
 export interface Hotkey {
   key: string
@@ -31,8 +37,14 @@ export function useGlobalHotkey(
   const capture = opts?.capture ?? false
 
   useEffect(() => {
+    // A single digit hotkey ('1'..'9','0') also matches its physical key code
+    // ('Digit1' …) so Shift-combos (where e.key becomes the shifted symbol)
+    // still register. Non-digit keys keep the plain case-insensitive e.key match.
+    const isDigit = key.length === 1 && key >= '0' && key <= '9'
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== key.toLowerCase()) return
+      const keyMatch = e.key.toLowerCase() === key.toLowerCase()
+      const codeMatch = isDigit && e.code === `Digit${key}`
+      if (!keyMatch && !codeMatch) return
 
       // Modifier matching:
       //  - both meta & ctrl requested -> Cmd OR Ctrl satisfies it

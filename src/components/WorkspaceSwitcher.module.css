@@ -1,0 +1,68 @@
+/* WorkspaceSwitcher — TopBar virtual-desktops control. Only existing theme
+   tokens (no invented colours). Each button is a 24x24 hit-area (WCAG 2.5.8);
+   the active/occupied state is signalled by border + a dot, never colour alone
+   (aria-current carries it for assistive tech). */
+
+.switcher {
+  display: flex;
+  align-items: center;
+  /* The parent .left uses align-items:baseline (for the text wordmark/title);
+     center this control on the cross-axis so the 24px buttons don't ride high. */
+  align-self: center;
+  gap: 6px;
+}
+
+/* 24x24 hit-area. The number sits centred; the "occupied" dot rides at the
+   bottom via ::after so the active border and the dot are independent signals. */
+.ws {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 120ms var(--ease),
+    border-color 120ms var(--ease),
+    background 120ms var(--ease);
+}
+.ws:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.ws:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Active workspace: accent border + bright text + a faint fill. */
+.ws[data-active='true'] {
+  color: var(--text);
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+/* Occupancy dot — small filled marker at the bottom edge. Present whenever the
+   workspace holds at least one window (minimized included). */
+.ws[data-occupied='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+.ws[data-active='true'][data-occupied='true']::after {
+  background: var(--accent);
+}

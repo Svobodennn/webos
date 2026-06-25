@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { WORKSPACE_INDICES } from '../os/workspaces'
 import s from './WindowContextMenu.module.css'
 
 /**
@@ -20,6 +21,10 @@ export interface WindowContextMenuProps {
   x: number
   y: number
   maximized: boolean
+  /** The window's current virtual desktop — excluded from the move list. */
+  currentWorkspace: number
+  /** Move the window to workspace n (virtual-desktops feature). */
+  onMoveToWorkspace: (n: number) => void
   onClose: () => void
   onMinimize: () => void
   onToggleMaximize: () => void
@@ -34,6 +39,8 @@ export function WindowContextMenu({
   x,
   y,
   maximized,
+  currentWorkspace,
+  onMoveToWorkspace,
   onClose,
   onMinimize,
   onToggleMaximize,
@@ -105,6 +112,27 @@ export function WindowContextMenu({
       >
         {maximized ? 'Restore' : 'Maximize'}
       </button>
+
+      {/* Move to workspace — a FLAT list of "Workspace N" menuitems (every
+          desktop except the current one) instead of a nested ▸ submenu, which
+          would add a focus-trap and re-clamp complexity. The existing viewport
+          clamp (useLayoutEffect above) keeps the taller menu on-screen. */}
+      <div className={s.sep} role="separator" />
+      <div className={s.groupLabel} role="presentation">
+        Move to workspace
+      </div>
+      {WORKSPACE_INDICES.filter((n) => n !== currentWorkspace).map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="menuitem"
+          className={s.item}
+          onClick={() => onMoveToWorkspace(n)}
+        >
+          Workspace {n + 1}
+        </button>
+      ))}
+
       <div className={s.sep} role="separator" />
       <button
         type="button"

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useOSStore } from '../os/store'
 import { Clock } from './Clock'
+import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 import s from './TopBar.module.css'
 
 const WALLPAPERS: { id: string; label: string }[] = [
@@ -33,6 +34,7 @@ export function TopBar({ onOpenSpotlight }: TopBarProps) {
     <header className={s.topbar}>
       <div className={s.left}>
         <span className={s.wordmark}>webOS</span>
+        <WorkspaceSwitcher />
         {focusedTitle && (
           <span className={s.context} title={focusedTitle}>
             {focusedTitle}

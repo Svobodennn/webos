@@ -37,12 +37,14 @@ src/
     persistConfig.ts    # persist allowlist (partialize) + defensive merge/hydration
     persistStorage.ts   # debounced localStorage adapter (flush on pagehide)
     theme.ts            # Theme Studio token persistence + boot-time apply
+    workspaces.ts       # virtual-desktop constants (WORKSPACE_COUNT) + clamp helper
   hooks/
     useDrag.ts          # pointer-based drag + live snap-zone detection
     useResize.ts        # pointer-based 8-way resize (respects minSize)
     useWorkspaceSize.ts # ResizeObserver workspace measurement
     useGlobalHotkey.ts  # document-level hotkey (Cmd/Ctrl+K, ...)
     useWindowKeyboard.ts# arrow-move / shift-resize / Cmd-W for the focused window
+    useWorkspaceHotkeys.ts # Cmd/Ctrl+1-4 switch · +Shift move window to desktop
   components/
     Desktop.tsx         # the "screen": top bar + workspace + dock; maps store windows -> <Window>
     Window.tsx          # window chrome: titlebar, controls, body; wires drag/resize/focus/keyboard
@@ -50,7 +52,8 @@ src/
     Dock.tsx            # app launcher + running indicators
     TopBar.tsx          # brand + live clock + spotlight launcher
     Spotlight.tsx       # Cmd/Ctrl+K command palette
-    WindowContextMenu.tsx # right-click window menu (close/minimize/maximize)
+    WindowContextMenu.tsx # right-click window menu (close/minimize/maximize/move)
+    WorkspaceSwitcher.tsx # top-bar virtual-desktop switcher (1-4)
   apps/
     AboutApp.tsx        # explains the project
     NotesApp.tsx        # scratch textarea (persisted per window)
@@ -93,6 +96,7 @@ That's it — the dock and window manager pick it up automatically.
 
 - **Drag & resize** — hand-rolled pointer events, RAF-coalesced, 8-way resize with `minSize` anchoring.
 - **Snap & tile** — drag a window to an edge or corner for half / quarter tiles; drag to the top to maximize. A translucent overlay previews the exact target rect before you drop.
+- **Virtual desktops** — 4 workspaces, each with its own set of windows. Switch from the top-bar switcher or `Cmd/Ctrl + 1-4`; move the focused window to another desktop with `Cmd/Ctrl + Shift + 1-4` or its right-click menu. The active desktop and every window's desktop persist across reloads.
 - **Session persistence** — open windows (position/size/min/max), focus order, and wallpaper are saved to `localStorage` (debounced, flushed on `pagehide`) and restored on reload. Hydration is defensive: malformed or partial entries are dropped rather than crashing the desktop.
 - **Spotlight launcher** — `Cmd/Ctrl + K` opens a command palette to search and open apps. Also reachable from the top bar.
 - **Keyboard & context menu** — arrow-key move / `Shift`+arrow resize for the focused window, `Cmd/Ctrl + W` to close, `Esc` to dismiss; right-click a title bar for close / minimize / maximize. Arrow keys are never stolen while typing in an input.
@@ -113,6 +117,8 @@ Seven apps ship in the registry — proof that apps are just data:
 | Shortcut | Action |
 |----------|--------|
 | `Cmd/Ctrl + K` | Open Spotlight launcher |
+| `Cmd/Ctrl + 1`–`4` | Switch to virtual desktop 1–4 |
+| `Cmd/Ctrl + Shift + 1`–`4` | Move focused window to desktop 1–4 |
 | `Cmd/Ctrl + W` | Close focused window |
 | `Arrow keys` | Move focused window |
 | `Shift + Arrow keys` | Resize focused window |

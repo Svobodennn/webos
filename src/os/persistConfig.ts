@@ -2,6 +2,7 @@ import { createJSONStorage } from 'zustand/middleware'
 import type { PersistOptions } from 'zustand/middleware'
 import type { OSState } from './store'
 import type { WindowId, WindowInstance } from './types'
+import { clampWorkspace } from './workspaces'
 import {
   PERSIST_KEY,
   PERSIST_VERSION,
@@ -28,6 +29,8 @@ export interface PersistedSession {
   windows: WindowInstance[]
   focusedId: WindowId | null
   topZ: number
+  /** The shown virtual desktop (0..WORKSPACE_COUNT-1). */
+  activeWorkspace: number
   wallpaper: string
   /** Bridged module-level windowSeq counter (NOT part of OSState). */
   __seq: number
@@ -41,6 +44,12 @@ export interface PersistedSession {
  * render — white-screening the whole desktop with no recovery path (the bad
  * value is re-read on every reload). Dropping just the bad windows keeps the
  * rest of the session usable. Every field read in a hot render path is checked.
+ *
+ * Back-compat note (virtual-desktops): `workspace` is DELIBERATELY not checked
+ * here. A session persisted before the feature existed has no `workspace` field
+ * on its windows; rejecting them would drop every restored window. Instead the
+ * merge step below defaults/clamps each window's `workspace` (missing -> 0), so
+ * old sessions hydrate cleanly onto workspace 0.
  */
 function isValidWindow(w: unknown): w is WindowInstance {
   if (typeof w !== 'object' || w === null) return false
@@ -88,10 +97,13 @@ export function makePersistOptions(
     ),
 
     // EXPLICIT allowlist. snapPreview + all transient/React-local state stays out.
+    // `window.workspace` rides along inside `windows` automatically (each
+    // WindowInstance is serialized whole), so it needs no separate entry.
     partialize: (s) => ({
       windows: s.windows,
       focusedId: s.focusedId,
       topZ: s.topZ,
+      activeWorkspace: s.activeWorkspace,
       wallpaper: s.wallpaper,
       __seq: getSeq(),
     }),
@@ -103,18 +115,48 @@ export function makePersistOptions(
       // Validate every persisted window and drop the malformed ones, so a single
       // structurally-incomplete entry can't take down the whole shell. The same
       // filtered array also feeds maxNumericId (which tolerates odd ids anyway).
-      const windows = (Array.isArray(p.windows) ? p.windows : []).filter(
-        isValidWindow,
-      )
+      // Then normalize each window's `workspace` (isValidWindow doesn't check it,
+      // for back-compat): an old payload without the field, or an out-of-range
+      // value, is clamped to a valid 0..WORKSPACE_COUNT-1 index (missing -> 0).
+      // This also completes the WindowInstance type that isValidWindow asserts.
+      const windows = (Array.isArray(p.windows) ? p.windows : [])
+        .filter(isValidWindow)
+        .map((w) => ({
+          ...w,
+          workspace: clampWorkspace(
+            (w as unknown as Record<string, unknown>).workspace,
+          ),
+        }))
       const seqFromField = Number.isFinite(p.__seq as number)
         ? (p.__seq as number)
         : 0
       setSeq(Math.max(seqFromField, maxNumericId(windows)))
+
+      // Reconcile focus against the windows that actually SURVIVED validation.
+      // A persisted focusedId can point at a window that was dropped (failed
+      // isValidWindow) or never existed; restoring it verbatim leaves the desktop
+      // focusless — blank menubar title, no data-focused window, dead keyboard
+      // shortcuts — until a manual click. If the requested focus is gone, fall
+      // back to the active workspace's top visible window so a restored session
+      // is never focusless when that desktop has windows.
+      const active = clampWorkspace(p.activeWorkspace)
+      const requested = p.focusedId ?? null
+      const focusedId =
+        requested !== null && windows.some((w) => w.id === requested)
+          ? requested
+          : (windows
+              .filter((w) => w.workspace === active && !w.minimized)
+              .reduce<WindowInstance | null>(
+                (a, b) => (a && a.zIndex > b.zIndex ? a : b),
+                null,
+              )?.id ?? null)
+
       return {
         ...current,
         windows,
-        focusedId: p.focusedId ?? null,
+        focusedId,
         topZ: Number.isFinite(p.topZ as number) ? (p.topZ as number) : 0,
+        activeWorkspace: active,
         wallpaper:
           typeof p.wallpaper === 'string' ? p.wallpaper : current.wallpaper,
       }

@@ -62,6 +62,14 @@
   background: var(--border);
 }
 
+/* Non-interactive sub-heading for the "Move to workspace" group. */
+.groupLabel {
+  padding: 4px 10px;
+  font-size: 11px;
+  color: var(--text-dim);
+  user-select: none;
+}
+
 /* Close is the one place --danger shows (mirrors Window.module.css .close). */
 .danger:hover,
 .danger:focus-visible {

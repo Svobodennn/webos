@@ -40,6 +40,7 @@ function WindowImpl({ win, workspaceRef, children }: WindowProps) {
   const closeWindow = useOSStore((st) => st.closeWindow)
   const minimizeWindow = useOSStore((st) => st.minimizeWindow)
   const toggleMaximize = useOSStore((st) => st.toggleMaximize)
+  const moveWindowToWorkspace = useOSStore((st) => st.moveWindowToWorkspace)
   const contextMenuOpen = useOSStore((st) => st.contextMenuOpen)
   const setContextMenuOpen = useOSStore((st) => st.setContextMenuOpen)
 
@@ -205,6 +206,14 @@ function WindowImpl({ win, workspaceRef, children }: WindowProps) {
           x={menu.x}
           y={menu.y}
           maximized={win.maximized}
+          // win.workspace comes from the PROP (not a store selector), so the
+          // memo'd Window keeps its re-render isolation — it never reads
+          // activeWorkspace. moveWindowToWorkspace is a stable action ref.
+          currentWorkspace={win.workspace}
+          onMoveToWorkspace={(n) => {
+            moveWindowToWorkspace(win.id, n)
+            closeMenu()
+          }}
           onClose={() => {
             closeMenu()
             closeWindow(win.id)

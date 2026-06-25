@@ -17,6 +17,7 @@ import s from './Dock.module.css'
  */
 export function Dock() {
   const windows = useOSStore((st) => st.windows)
+  const activeWorkspace = useOSStore((st) => st.activeWorkspace)
   const focusedId = useOSStore((st) => st.focusedId)
   const openApp = useOSStore((st) => st.openApp)
   const focusWindow = useOSStore((st) => st.focusWindow)
@@ -43,7 +44,13 @@ export function Dock() {
   return (
     <nav className={s.dock} aria-label="Applications">
       {APPS.map((app, i) => {
-        const openWins = windows.filter((w) => w.appId === app.id)
+        // Indicators reflect the ACTIVE workspace only — a window living on
+        // another desktop shouldn't light up this desktop's dock. openApp opens
+        // onto the active workspace, and for a singleInstance app that already
+        // exists elsewhere, openApp's restoreWindow switches to its desktop.
+        const openWins = windows.filter(
+          (w) => w.appId === app.id && w.workspace === activeWorkspace,
+        )
         const hasOpen = openWins.length > 0
         const anyVisible = openWins.some((w) => !w.minimized)
         const isFocused = openWins.some((w) => w.id === focusedId)

@@ -5,6 +5,7 @@ import type { WindowInstance } from '../os/types'
 import { APP_BY_ID } from '../os/apps'
 import { useWorkspaceSize } from '../hooks/useWorkspaceSize'
 import { useGlobalHotkey } from '../hooks/useGlobalHotkey'
+import { useWorkspaceHotkeys } from '../hooks/useWorkspaceHotkeys'
 import { TopBar } from './TopBar'
 import { Dock } from './Dock'
 import { Window } from './Window'
@@ -40,6 +41,10 @@ export function Desktop() {
     setSpotlightOpen((o) => !o)
   })
 
+  // Cmd/Ctrl+1..4 switch desktops; Cmd/Ctrl+Shift+1..4 move the focused window.
+  // A fixed, non-conditional set of useGlobalHotkey calls lives inside the hook.
+  useWorkspaceHotkeys()
+
   return (
     <div className={s.desktop} data-wallpaper={wallpaper}>
       <TopBar onOpenSpotlight={() => setSpotlightOpen(true)} />
@@ -63,6 +68,7 @@ function Workspace() {
   const size = useWorkspaceSize(workspaceRef)
 
   const windows = useOSStore((st) => st.windows)
+  const activeWorkspace = useOSStore((st) => st.activeWorkspace)
   const resizeWindow = useOSStore((st) => st.resizeWindow)
 
   // Keep maximized windows glued to the workspace as it resizes. This runs the
@@ -91,7 +97,7 @@ function Workspace() {
   return (
     <div className={s.workspace} ref={workspaceRef}>
       {windows
-        .filter((w) => !w.minimized)
+        .filter((w) => w.workspace === activeWorkspace && !w.minimized)
         .map((w) => (
           <Window key={w.id} win={w} workspaceRef={workspaceRef}>
             {renderApp(w)}

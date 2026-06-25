@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { clampWindowPosition, clampWindowSize, dockReserve } from './geometry'
 import { makePersistOptions } from './persistConfig'
+import { clampWorkspace } from './workspaces'
 import type { SnapRect, SnapZone } from './snap'
 import type { AppDefinition, Size, Vec2, WindowId, WindowInstance } from './types'
 
@@ -31,12 +32,24 @@ export function setWindowSeq(n: number): void {
 }
 
 /**
- * The id of the visible (non-minimized) window with the highest zIndex — i.e.
- * the next window that should receive focus when the current one closes or
- * minimizes. Returns null when nothing visible remains.
+ * The id of the visible (non-minimized) window with the highest zIndex WITHIN a
+ * given workspace — i.e. the next window that should receive focus when the
+ * current one closes or minimizes. Returns null when nothing visible remains in
+ * that workspace.
+ *
+ * Workspace-scoped (virtual-desktops feature): focus promotion must never reach
+ * across desktops — closing the last window on workspace 2 must NOT steal focus
+ * to a window sitting on workspace 0. Callers pass the workspace to promote
+ * within (always the active workspace for close/minimize; the target workspace
+ * for switchWorkspace).
  */
-function topVisibleId(windows: WindowInstance[]): WindowId | null {
-  const visible = windows.filter((w) => !w.minimized)
+function topVisibleId(
+  windows: WindowInstance[],
+  workspace: number,
+): WindowId | null {
+  const visible = windows.filter(
+    (w) => w.workspace === workspace && !w.minimized,
+  )
   if (visible.length === 0) return null
   return visible.reduce((a, b) => (a.zIndex > b.zIndex ? a : b)).id
 }
@@ -65,6 +78,12 @@ export interface OSState {
   focusedId: WindowId | null
   /** Monotonic stacking counter; the focused window always gets the top value. */
   topZ: number
+  /**
+   * The virtual desktop currently shown (0..WORKSPACE_COUNT-1). Only windows
+   * whose `workspace` matches this are rendered; switching it reveals a
+   * different set of windows. Persisted.
+   */
+  activeWorkspace: number
   wallpaper: string
   /** Transient: the snap target rect currently previewed during a drag (not persisted). */
   snapPreview: SnapRect | null
@@ -92,6 +111,10 @@ export interface OSState {
   snapWindow: (id: WindowId, rect: SnapRect, zone: SnapZone) => void
   /** Transient context-menu-open setter; no-ops when unchanged. */
   setContextMenuOpen: (open: boolean) => void
+  /** Show a different virtual desktop and focus its top-most visible window. */
+  switchWorkspace: (n: number) => void
+  /** Move a window to another virtual desktop (without changing which is shown). */
+  moveWindowToWorkspace: (id: WindowId, n: number) => void
 }
 
 export const useOSStore = create<OSState>()(
@@ -100,6 +123,7 @@ export const useOSStore = create<OSState>()(
       windows: [],
       focusedId: null,
       topZ: 0,
+      activeWorkspace: 0,
       wallpaper: 'aurora',
       snapPreview: null,
       contextMenuOpen: false,
@@ -107,6 +131,10 @@ export const useOSStore = create<OSState>()(
       openApp: (app) => {
         const state = get()
         if (app.singleInstance) {
+          // singleInstance is GLOBAL across workspaces: a second launch reveals
+          // the one existing window wherever it lives. If it sits on another
+          // desktop, restoreWindow switches to that desktop (see restoreWindow),
+          // so launching About/Settings from any workspace always lands on it.
           const existing = state.windows.find((w) => w.appId === app.id)
           if (existing) {
             get().restoreWindow(existing.id)
@@ -115,7 +143,13 @@ export const useOSStore = create<OSState>()(
         }
         const id = nextWindowId()
         const z = state.topZ + 1
-        const offset = (state.windows.length % 6) * CASCADE_STEP
+        // Cascade against the count on the ACTIVE workspace only, so windows
+        // opened on a fresh desktop start at the top-left rather than inheriting
+        // the offset of windows hidden on other desktops.
+        const onActive = state.windows.filter(
+          (w) => w.workspace === state.activeWorkspace,
+        )
+        const offset = (onActive.length % 6) * CASCADE_STEP
         const win: WindowInstance = {
           id,
           appId: app.id,
@@ -125,6 +159,7 @@ export const useOSStore = create<OSState>()(
           size: { ...app.defaultSize },
           minSize: app.minSize ?? DEFAULT_MIN_SIZE,
           zIndex: z,
+          workspace: state.activeWorkspace,
           minimized: false,
           maximized: false,
         }
@@ -139,8 +174,10 @@ export const useOSStore = create<OSState>()(
         }))
         // Promote the next top-most visible window so the desktop never lingers
         // with no focused window (focusWindow handles the zIndex/topZ bump).
+        // Promotion is scoped to the ACTIVE workspace — a closed window on
+        // another desktop must not pull focus onto a hidden window.
         if (wasFocused) {
-          const next = topVisibleId(get().windows)
+          const next = topVisibleId(get().windows, get().activeWorkspace)
           if (next) get().focusWindow(next)
         }
       },
@@ -177,16 +214,25 @@ export const useOSStore = create<OSState>()(
           focusedId: s.focusedId === id ? null : s.focusedId,
         }))
         // The just-minimized window is now `minimized:true`, so topVisibleId skips
-        // it and we focus the next visible window underneath it.
+        // it and we focus the next visible window underneath it — scoped to the
+        // active workspace so focus never jumps to a hidden desktop.
         if (wasFocused) {
-          const next = topVisibleId(get().windows)
+          const next = topVisibleId(get().windows, get().activeWorkspace)
           if (next) get().focusWindow(next)
         }
       },
 
       restoreWindow: (id) => {
+        const w = get().windows.find((x) => x.id === id)
+        if (!w) return
+        // If the window lives on another desktop (singleInstance re-launch, or a
+        // dock restore while viewing a different workspace), switch to its
+        // workspace first so the user is taken to the now-visible window.
+        if (w.workspace !== get().activeWorkspace) {
+          set({ activeWorkspace: w.workspace })
+        }
         set((s) => ({
-          windows: s.windows.map((w) => (w.id === id ? { ...w, minimized: false } : w)),
+          windows: s.windows.map((x) => (x.id === id ? { ...x, minimized: false } : x)),
         }))
         get().focusWindow(id)
       },
@@ -280,6 +326,49 @@ export const useOSStore = create<OSState>()(
 
       setContextMenuOpen: (open) =>
         set((s) => (s.contextMenuOpen === open ? s : { contextMenuOpen: open })),
+
+      // Reveal a different virtual desktop. Focus follows to that desktop's
+      // top-most visible window (or null when it's empty). We set focusedId
+      // directly rather than calling focusWindow: topVisibleId already returns
+      // the top window of the target space, so a zIndex bump would be a no-op on
+      // stacking yet would needlessly mutate the window array — a plain set is
+      // cheaper and leaves other desktops' stacking untouched.
+      switchWorkspace: (n) => {
+        const target = clampWorkspace(n)
+        set((s) => {
+          if (s.activeWorkspace === target) return s
+          return { activeWorkspace: target, focusedId: topVisibleId(s.windows, target) }
+        })
+      },
+
+      // Move a window to another desktop WITHOUT changing which desktop is
+      // shown (native behaviour: the window simply vanishes from view). If the
+      // moved window was the focused one, promote the source (still-active)
+      // workspace's new top window so focus doesn't dangle on a now-hidden one.
+      moveWindowToWorkspace: (id, n) => {
+        const target = clampWorkspace(n)
+        set((s) => {
+          const w = s.windows.find((x) => x.id === id)
+          if (!w || w.workspace === target) return s
+          // Rebase the moved window just BELOW the destination's current top, so
+          // it joins that desktop underneath the windows already there. Without
+          // this it keeps its (usually high, just-focused) zIndex and would steal
+          // focus on the next switch — silently re-stacking a desktop the user
+          // wasn't even looking at.
+          const destMax = s.windows
+            .filter((x) => x.workspace === target && x.id !== id)
+            .reduce((m, x) => Math.max(m, x.zIndex), -Infinity)
+          const movedZ = Number.isFinite(destMax) ? destMax - 1 : w.zIndex
+          const windows = s.windows.map((x) =>
+            x.id === id ? { ...x, workspace: target, zIndex: movedZ } : x,
+          )
+          const focusedId =
+            s.focusedId === id
+              ? topVisibleId(windows, s.activeWorkspace)
+              : s.focusedId
+          return { windows, focusedId }
+        })
+      },
     }),
     makePersistOptions(getWindowSeq, setWindowSeq),
   ),

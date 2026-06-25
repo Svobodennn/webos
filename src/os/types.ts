@@ -50,6 +50,8 @@ export interface WindowInstance {
   size: Size
   minSize: Size
   zIndex: number
+  /** Owning virtual desktop (0..WORKSPACE_COUNT-1). */
+  workspace: number
   minimized: boolean
   maximized: boolean
   /** Geometry to restore to when un-maximizing. */
